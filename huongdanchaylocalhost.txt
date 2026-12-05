@@ -3,3 +3,13 @@
 3. python -m http.server 8080
 4. Mo trinh duyet: http://localhost:8080
 (Co the mo thu muc trong VS Code va go lenh o muc 3 trong Terminal)
+
+
+=== BỔ SUNG: TRẮC NGHIỆM & CHẠY CODE NHIỀU NGÔN NGỮ ===
+- Câu trắc nghiệm nằm trong data/tracnghiem.json (tạo bằng: python tools/tao_trac_nghiem.py).
+- Muốn thêm câu hỏi: mở tools/cau_viet_tay.py, thêm một dòng theo mẫu
+    ("môn", số_chương, "từ khóa có trong bài giảng", "Câu hỏi?", "Đáp án đúng", ["sai 1","sai 2","sai 3"]),
+  rồi chạy lại lệnh trên. Từ khóa dùng để lấy đoạn trích bài giảng; nếu không tìm thấy trong chương, câu bị loại và được báo.
+- Muốn thêm khái niệm tự sinh câu hỏi: thêm tên khái niệm vào tools/duoc_chon.json.
+- C, C++, Java, C#, Pascal, PHP, Go, Rust chạy qua máy chủ Judge0 (mặc định https://ce.judge0.com, cần Internet).
+  Có thể đổi sang máy chủ riêng ở mục "Cài đặt máy chủ" dưới ô chạy code.

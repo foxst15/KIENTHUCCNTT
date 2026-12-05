@@ -20,13 +20,13 @@ async function loadSubject(id) {
   const d = await xml(`data/${id}.xml`), m = d.querySelector('mon'), meta = INDEX.find(x => x.id === id);
   const bai = [...m.querySelectorAll('baihoc')].map(b => ({ stt: +b.getAttribute('stt'), tieude: b.getAttribute('tieude'), nd: b.textContent,
     pdf: b.getAttribute('pdf'), trang: b.getAttribute('trang'), den: b.getAttribute('den'), bt: [] }));
-  [...m.querySelectorAll('baitap')].forEach(t => bai[+t.getAttribute('bai') - 1].bt.push({ de: t.getAttribute('de'), da: t.getAttribute('dapan'), loai: t.getAttribute('loai') }));
+  [...m.querySelectorAll('baitap')].forEach(t => (bai[Math.max(1, +t.getAttribute('bai')) - 1] || bai[0]).bt.push({ de: t.getAttribute('de'), da: t.getAttribute('dapan'), loai: t.getAttribute('loai') }));
   return DB[id] = { ...meta, nguon: m.getAttribute('nguon'), bai };
 }
 
 function home() {
   const groups = [...new Set(INDEX.map(m => m.nhom))];
-  app.innerHTML = groups.map(g => `<h2>${g}</h2><div class="grid">` + INDEX.filter(m => m.nhom === g).map(m =>
+  app.innerHTML = homeExtras() + groups.map(g => `<h2>${g}</h2><div class="grid">` + INDEX.filter(m => m.nhom === g).map(m =>
     `<a class="card" href="#/mon/${m.id}"><span class="tag">${g}</span><h3>${m.ten}</h3><div class="muted">${m.sochuong} bài học · có bài tập từng bài</div></a>`).join('') + '</div>').join('');
 }
 
@@ -34,23 +34,24 @@ async function subject(id, n) {
   const m = await loadSubject(id);
   if (!n) {
     app.innerHTML = `<a class="back" href="#/">← Tất cả môn học</a><div class="box"><h2>${m.ten}</h2><p>${m.mota}</p>
-      <a href="${drive(m.drive)}" target="_blank" rel="noopener">Tài liệu gốc (Google Drive)</a></div><h3>Danh sách bài học (${m.bai.length})</h3><div class="grid">` +
+      ${m.drive ? `<a href="${drive(m.drive)}" target="_blank" rel="noopener">Tài liệu gốc (Google Drive)</a>` : ''}</div><h3>Danh sách bài học (${m.bai.length})</h3><div class="grid">` +
       m.bai.map(b => `<a class="card" href="#/mon/${id}/${b.stt}"><h4>${b.tieude}</h4><div class="muted">${b.bt.length} bài tập</div></a>`).join('') + '</div>';
     return scrollTo(0, 0);
   }
   const b = m.bai[n - 1]; if (!b) return subject(id);
   const side = `<div class="box side"><a href="#/mon/${id}"><b>${m.ten}</b></a>` + m.bai.map(x => `<a class="${x.stt == n ? 'on' : ''}" href="#/mon/${id}/${x.stt}">${x.tieude}</a>`).join('') + '</div>';
-  const hs = [], body = b.nd.split('\n').map((l, i) => { if (HEAD.test(l) && !l.includes('....')) { hs.push([i, l.trim()]); return `<h4 id="h${i}">${esc(l.trim())}</h4>`; } return esc(l); }).join('\n');
+  const R = b.pdf ? { html: '', hs: [] } : renderLesson(b.nd, id), hs = R.hs, body = R.html;
   let content;
   if (b.pdf) content = `<p class="muted">File PDF gốc của môn này bị lỗi font tiếng Việt nên không trích chữ được; bài học được hiển thị trực tiếp từ PDF (trang ${b.trang}–${b.den}).</p><iframe src="${b.pdf}#page=${b.trang}"></iframe>`;
-  else content = (hs.length ? `<details><summary>Mục lục bài học (${hs.length} mục)</summary>${hs.map(h => `<a href="javascript:document.getElementById('h${h[0]}').scrollIntoView()">${esc(h[1])}</a>`).join('')}</details>` : '') + `<pre class="txt">${body}</pre>`;
-  const ex = b.bt.length ? `<div class="box"><h3>Bài tập (${b.bt.length})</h3>` + b.bt.map((t, i) => `<div style="margin:12px 0"><span class="tag">${t.loai == 'goc' ? 'Bài tập trong bài giảng' : 'Câu hỏi tự luyện'} ${i + 1}</span><p style="margin:4px 0">${esc(t.de)}</p>
+  else content = (hs.length ? `<details><summary>Mục lục bài học (${hs.length} mục)</summary>${hs.map(h => `<a href="javascript:document.getElementById('h${h[0]}').scrollIntoView()">${esc(h[1])}</a>`).join('')}</details>` : '') + `<div class="txt" id="lt">${body}</div>`;
+  const ex = b.bt.length ? `<div class="box"><h3>Bài tập (${b.bt.length}) <a class="btn sm" href="#/luyentap/${id}/${n}">🃏 Flashcard chương này</a> <a class="btn sm" href="#/luyentap/${id}/${n}/mcq">✅ Trắc nghiệm chương này</a></h3>` + b.bt.map((t, i) => `<div style="margin:12px 0" data-ex="${exId(id, b.stt, t.de)}"><span class="tag">${t.loai == 'goc' ? 'Bài tập trong bài giảng' : 'Câu hỏi tự luyện'} ${i + 1}</span><p style="margin:4px 0">${esc(t.de)}</p>
     <button onclick="this.nextElementSibling.style.display='block'">Xem gợi ý</button><div class="ans">${esc(t.da)}</div></div>`).join('') + '</div>' : '';
   const prev = m.bai[n - 2], next = m.bai[n];
   app.innerHTML = `<a class="back" href="#/">← Tất cả môn học</a><div class="layout">${side}<div><div class="box"><h2>${b.tieude}</h2>${content}</div>${ex}
     <div class="nav">${prev ? `<a class="btn" href="#/mon/${id}/${prev.stt}">← ${prev.tieude}</a>` : '<span></span>'}${next ? `<a class="btn" href="#/mon/${id}/${next.stt}">${next.tieude} →</a>` : ''}</div></div></div>`;
   if (hl) { const nb = norm(hl), pre = $('.txt'); if (pre) markIn(pre, nb); const f = $('mark'); f ? f.scrollIntoView({ block: 'center' }) : scrollTo(0, 0); } else scrollTo(0, 0);
   hl = '';
+  enhanceLesson(id, n, m, b);
 }
 function markIn(root, nb) {
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
@@ -83,10 +84,14 @@ document.addEventListener('click', e => {
 });
 
 function route() {
+  Page.leave();
   const q = $('#q').value.trim();
   if (q.length >= 2) return search(q);
   const p = location.hash.split('/');
-  p[1] === 'mon' ? subject(p[2], +p[3] || 0) : home();
+  Nav.mark(p[1]);
+  if (p[1] === 'mon') subject(p[2], +p[3] || 0);
+  else if (Pages[p[1]]) Pages[p[1]](p.slice(2));
+  else home();
 }
 let tm; $('#q').addEventListener('input', () => { clearTimeout(tm); hl = ''; tm = setTimeout(route, 250); });
 window.addEventListener('hashchange', () => { $('#q').value = ''; route(); });

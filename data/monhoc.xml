@@ -19,4 +19,6 @@
 <mon id="javanc" ten="Lập trình Java nâng cao" nhom="Lập trình" drive="1JPhkG9q9iIuSzIoVYkClGc5UsIJTquNI" sochuong="7"><mota>Collections, đa luồng, JDBC.</mota></mon>
 <mon id="hdh" ten="Nguyên lý hệ điều hành" nhom="Nền tảng &amp; toán" drive="1Zyo3ReBYTdaTUMvolIbtFvV-dpf2lVWl" sochuong="4"><mota>Tiến trình, lập lịch CPU, bộ nhớ, deadlock.</mota></mon>
 <mon id="trr" ten="Toán rời rạc" nhom="Nền tảng &amp; toán" drive="1U-U-qd-Xs7MhVKJW39M-TvfULI42Rx6T" sochuong="3"><mota>Logic, tập hợp, tổ hợp, đồ thị.</mota></mon>
+<mon id="python" ten="Cơ sở lập trình (Python)" nhom="Lập trình" drive="" sochuong="9"><mota>Biến, cấu trúc điều khiển, hàm, List, Dictionary, chuỗi, tập tin.</mota></mon>
+<mon id="java" ten="Lập trình Java căn bản" nhom="Lập trình" drive="" sochuong="8"><mota>Cú pháp Java, OOP, đa tuyến, biệt lệ, Swing, JDBC.</mota></mon>
 </monhoc>

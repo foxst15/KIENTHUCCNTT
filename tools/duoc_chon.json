@@ -1,0 +1,20 @@
+{
+"cslt":["Mã giả","Thuật toán","Biến","Hằng","Ngôn ngữ C","Con trỏ"],
+"cslt2":["Dữ liệu","Kiểu dữ liệu","Biểu thức số học","Biểu thức quan hệ","Mảng","Biến động","Hàm"],
+"python":["Biến","None","List","List rỗng"],
+"csharp":["IDE","FCL","List","String","Click","RadioButton","Report Wizard","Field Explorer","MS SQL Server"],
+"java":["Java","Platform","JRE","JDK","Biến","Lớp đối tượng","Lớp","Hàm khởi tạo trong Java","Kế thừa trong Java","Lớp trừu tượng","Interface trong Java","Đa tuyến trình trong Java","Tuyến","Tuyến ngầm trong Java","Đồng bộ hóa trong Java","Lập trình đa tuyến","Java collection","Luồng","Lớp OutputStream","Java Swing API","Java JDBC","JDBC driver","Native-API","URL","Transaction"],
+"javanc":["Filter trong Servlet","JSP Standard Actions","Scriptlets","Entity","EntityManager","Thymeleaf","REST API","Broken Authentication","SQL Injection"],
+"oop":["Sự đóng gói","Tương ứng bội","Liên kết động","C++","Biến tham chiếu","Thành phần tĩnh","Hàm thành phần tĩnh","Hàm tạo","Hàm huỷ","Kế thừa","Hàm ảo"],
+"csdl":["CSDL","Thực thể","Cấp của một quan hệ","Khoá chính","Phép chọn","Phép chiếu","Ràng buộc","SQL"],
+"qtcsdl":["MySQL Workbench","SQL","Động cơ lưu trữ InnoDB","TRUNCATE","View"],
+"sql2000":["Giá trị mặc định","Tham số đầu vào"],
+"sqlserver":["SQL Server Management Studio","Toàn vẹn dữ liệu","Constraint","Scalar Function","Inline Table Function","Trigger"],
+"access":["Microsoft Access","Access","Navigation Pane","Table","Query","Form","Macro","Khóa chính của một bảng","Biểu thức điều kiện","Expression Builder","Query tham số","Chức năng Form Wizard","Chức năng Report"],
+"cnpm":["Yêu cầu chức năng","Yêu cầu phi chức năng","Thiết kế phần mềm","Lớp","Đối tượng của một lớp","Tính khả chuyển","Kiểm thử phần mềm","Stub","Bảo trì","Bảo trì hiệu chỉnh chính","Bảo trì tiếp hợp","Tính đồng nhất","Yêu cầu"],
+"kttm":["Kiểm thử","Kiểm thử chấp nhận","Kiểm thử giá trị biên"],
+"ptttkht":["Chuẩn hóa","Trường","File","Quản lý file","Mô đun xử lý"],
+"hdh":["Tài nguyên hệ thống","POSIX API","Hệ điều hành","Tiến trình","Luồng","Tài nguyên găng","Đoạn găng","Tái định vị","Bảo vệ bộ nhớ","Phân mảnh bộ nhớ","Inode","Extent","Cache trong hệ thống file","Read- ahead","FAT32","NTFS","APFS","File"],
+"cloud":["AWS","Ảo hóa","GFS hay Google file system","Amazon S3","Rò rỉ dữ liệu","Mất mát dữ liệu","Bastion","Quản lý truy cập","Giám sát bảo mật","Cô lập máy ảo","Google Docs","RedHat OpenShift","SLA","Cô lập lỗi","Độ tin cậy","Khả năng hoạt động","Khả năng bảo trì","Sự kiện"],
+"trr":["Tổ hợp","Hoán vị","Chỉnh hợp","Giả đồ thị","Đồ thị đấu loại"]
+}
