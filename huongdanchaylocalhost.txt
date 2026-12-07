@@ -13,3 +13,31 @@
 - Muốn thêm khái niệm tự sinh câu hỏi: thêm tên khái niệm vào tools/duoc_chon.json.
 - C, C++, Java, C#, Pascal, PHP, Go, Rust chạy qua máy chủ Judge0 (mặc định https://ce.judge0.com, cần Internet).
   Có thể đổi sang máy chủ riêng ở mục "Cài đặt máy chủ" dưới ô chạy code.
+
+
+=== BỔ SUNG: THÊM / SỬA / XÓA NỘI DUNG & HÌNH ẢNH TRONG BÀI GIẢNG ===
+Trên trang web (menu "⚙ Quản lý", hoặc các nút ➕ ✏️ 🗑 ngay trong trang môn/bài/flashcard/thi thử):
+- Thêm / sửa / xóa môn học, chương (bài học), thẻ flashcard (thẻ lật), câu trắc nghiệm thi thử.
+- Câu do bạn tạo tự xuất hiện trong Flashcard, Thi thử, Ôn tập ngắt quãng (có ô "Chỉ dùng câu do tôi tạo").
+- Môn/bài/thẻ gốc khi xóa chỉ bị ẨN và khôi phục được ở mục 3 của trang Quản lý; bài gốc sửa xong có nút "Khôi phục bản gốc".
+- HÌNH ẢNH: dưới mỗi chú thích "Hình x.y" có ô "🖼 Thêm ảnh" (chọn file, kéo-thả hoặc dán Ctrl+V).
+  Khi soạn bài còn có nút "Chèn ảnh" / dán ảnh vào khung soạn -> tạo dòng [[img:mã|chú thích]]. Bấm vào ảnh để phóng to.
+- Dữ liệu tự tạo được lưu TRONG TRÌNH DUYỆT (localStorage + IndexedDB), không ghi vào file XML. Đổi máy/trình duyệt: dùng
+  "Sao lưu" và "Khôi phục" (trang Quản lý) - bản sao lưu gồm cả ảnh.
+
+TRÍCH ẢNH HÀNG LOẠT TỪ PDF GỐC (tùy chọn):
+  pip install pymupdf
+  đặt PDF gốc vào thư mục pdf_goc/ (tên file trùng thuộc tính nguon="..." trong data/<mon>.xml)
+  python tools/trich_anh_pdf.py pdf_goc
+  -> ảnh vào data/img/, bảng ánh xạ ở data/hinhanh.json; tải lại trang là thấy ảnh đúng chỗ "Hình x.y".
+
+
+=== HIỂN THỊ HÌNH ẢNH & BẢNG TRONG BÀI GIẢNG (lấy từ PDF gốc) ===
+Dữ liệu bài giảng (data/*.xml) chỉ chứa chữ nên hình/bảng không có sẵn. Cách để chúng hiện ra:
+1) Mở một bài có "Hình x.y" / "Bảng x.y" -> thanh xanh phía trên bài có nút "📂 Chọn file PDF…": chọn file PDF gốc của môn
+   (tên gốc ghi trong thanh đó, ví dụ Baigiang_CSDL_Web.pdf). Trang tự quét PDF, cắt đúng hình/bảng và hiện dưới/trên chú thích.
+   File được lưu trong trình duyệt nên chỉ cần chọn 1 lần cho mỗi môn.
+2) Hoặc chép PDF gốc vào thư mục pdf/ với ĐÚNG TÊN trong thuộc tính nguon="..." của data/<mon>.xml rồi tải lại trang.
+- Cắt chưa chuẩn: bấm "🔍 Xem cả trang" dưới hình, hoặc "🖼 Thay bằng ảnh của tôi" để dán/chụp ảnh thay thế.
+- Bảng: nếu chưa có PDF, bảng chữ vẫn được giữ đúng cột (khung cuộn ngang); khi có ảnh bảng từ PDF thì chữ bảng được ẩn, bấm "📝 Hiện chữ của bảng" để xem.
+- Thư viện đọc PDF nằm trong lib/ (chạy offline, không cần Internet). Cần mở bằng http://localhost, không mở file trực tiếp.

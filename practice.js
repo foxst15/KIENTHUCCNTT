@@ -1,7 +1,7 @@
 /* ===== Tính năng 10, 11, 12: Flashcard (thẻ lật + trắc nghiệm) · Thi thử (tự luận + trắc nghiệm) · Ôn tập ngắt quãng ===== */
 const optMons = (sel, first) => (first || '') + [...new Set(INDEX.map(m => m.nhom))].map(g =>
   `<optgroup label="${escA(g)}">` + INDEX.filter(m => m.nhom === g).map(m => `<option value="${m.id}"${m.id === sel ? ' selected' : ''}>${esc(m.ten)}</option>`).join('') + '</optgroup>').join('');
-const optLoai = '<option value="all">Tất cả loại câu</option><option value="goc">Bài tập trong bài giảng</option><option value="tuluyen">Câu hỏi tự luyện</option>';
+const optLoai = '<option value="all">Tất cả loại câu</option><option value="goc">Bài tập trong bài giảng</option><option value="tuluyen">Câu hỏi tự luyện</option><option value="user">Thẻ do tôi tạo</option>';
 const KTITLE = { flip: 'Thẻ lật', mcq: 'Trắc nghiệm theo bài giảng', both: 'Thẻ lật + trắc nghiệm' };
 const KIND = { flip: '🃏 Thẻ lật (bài tập có gợi ý)', mcq: '✅ Trắc nghiệm (lấy từ bài giảng)', both: '🔀 Cả hai loại' };
 async function fillChapters(monId, selEl, chosen, kind = 'flip') {
@@ -15,12 +15,14 @@ const setPref = (k, v) => Store.set('kt_prefs_v1', { ...prefs(), [k]: v });
 const fmtTime = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 const fmtDays = d => d == null ? 'đã thuộc' : d + ' ngày';
 const L4 = 'ABCD';
-async function buildDeck(mon, ch, kind, loai) {
+async function buildDeck(mon, ch, kind, loai, mine) {
   const a = kind === 'mcq' ? [] : await exercisesOf(mon, ch, loai), b = kind === 'flip' ? [] : await Mcq.list(mon, ch);
-  return [...a, ...b];
+  return [...a, ...b].filter(c => !mine || c.user);
 }
-const srcBox = c => `<div class="src"><b>📖 Đoạn bài giảng liên quan</b><div>${esc(c.src)}</div>
-  <a class="btn sm" data-kw="${escA(c.kw)}" href="#/mon/${c.mon}/${c.stt}">Mở đúng chỗ trong bài giảng</a> <button class="mini ghost" data-hide="${escA(c.id)}" title="Câu sai hoặc khó hiểu? Ẩn khỏi các bộ đề">🚩 Báo câu lỗi</button></div>`;
+const createBar = () => `<div class="row"><button class="ghost" data-ui="q-add" data-kind="flip">➕ Tạo thẻ flashcard</button><button class="ghost" data-ui="q-add" data-kind="mcq">➕ Tạo câu trắc nghiệm</button><a class="btn ghost" href="#/quanly">⚙ Quản lý bài giảng & câu hỏi</a></div>`;
+const srcBox = (c, noEdit) => c.user ? `<div class="src">${c.src ? `<b>💡 Giải thích của bạn</b><div>${esc(c.src)}</div>` : ''}<a class="btn sm" href="#/mon/${c.mon}/${c.stt}">📖 Mở bài học</a>${noEdit ? '' : ` <button class="mini ghost" data-ui="mcq-edit" data-id="${escA(c.id)}">✏️ Sửa câu này</button>`}</div>` :
+  `<div class="src"><b>📖 Đoạn bài giảng liên quan</b><div>${esc(c.src)}</div>
+  <a class="btn sm" data-kw="${escA(c.kw)}" href="#/mon/${c.mon}/${c.stt}">Mở đúng chỗ trong bài giảng</a> <button class="mini ghost" data-hide="${escA(c.id)}" title="Câu sai hoặc khó hiểu? Ẩn khỏi các bộ đề">🚩 Báo câu lỗi</button>${noEdit ? '' : ` <button class="mini ghost" data-ui="mcq-edit" data-id="${escA(c.id)}">✏️ Sửa câu này</button>`}</div>`;
 
 /* ================= FLASHCARD ================= */
 Pages.luyentap = async args => {
@@ -36,26 +38,27 @@ async function flashSetup(msg, mon0) {
   const p = prefs(), st = SRS.stats(); await Mcq.load();
   app.innerHTML = `<a class="back" href="#/">← Tất cả môn học</a><div class="box"><h2>🃏 Luyện tập Flashcard & trắc nghiệm</h2>
     <p class="muted"><b>Thẻ lật:</b> mặt trước là đề, mặt sau là gợi ý (bấm thẻ hoặc phím <kbd>Space</kbd>). <b>Trắc nghiệm:</b> chọn 1 trong 4 đáp án, có đoạn trích bài giảng để đối chiếu và điểm tổng kết theo chương. Câu “Chưa hiểu”/trả lời sai tự vào lịch <a href="#/onlai">ôn tập ngắt quãng</a>.</p>
-    ${msg ? `<p class="warn">${esc(msg)}</p>` : ''}
+    ${msg ? `<p class="warn">${esc(msg)}</p>` : ''}${createBar()}
     <div class="form"><label>Kiểu thẻ<select id="fkind">${Object.entries(KIND).map(([k, v]) => `<option value="${k}"${(p.fkind || 'flip') === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
       <label>Môn học<select id="fmon">${optMons(mon0, '<option value="all">Tất cả môn học</option>')}</select></label>
       <label>Chương<select id="fch"></select></label>
       <label id="ftypew">Loại câu (thẻ lật)<select id="ftype">${optLoai}</select></label>
       <label class="chk"><input type="checkbox" id="fshuf"${p.shuffle === false ? '' : ' checked'}> Xáo trộn ngẫu nhiên</label>
+      <label class="chk"><input type="checkbox" id="fmine"> Chỉ dùng thẻ / câu do tôi tạo</label>
       <button id="fgo">▶ Bắt đầu</button></div></div>
     ${st.due ? `<a class="due-banner" href="#/onlai">🔁 Có <b>${st.due}</b> thẻ đến hạn ôn hôm nay — Ôn ngay →</a>` : ''}`;
   const mSel = $('#fmon'), cSel = $('#fch'), kSel = $('#fkind'), refill = () => { $('#ftypew').style.display = kSel.value === 'mcq' ? 'none' : ''; return fillChapters(mSel.value, cSel, null, kSel.value); };
   refill(); mSel.onchange = kSel.onchange = refill;
   $('#fgo').onclick = async () => {
     const shuf = $('#fshuf').checked, k = kSel.value; setPref('shuffle', shuf); setPref('fkind', k);
-    const cards = await buildDeck(mSel.value, cSel.value, k, $('#ftype').value);
+    const cards = await buildDeck(mSel.value, cSel.value, k, $('#ftype').value, $('#fmine').checked);
     if (!cards.length) return flashSetup(k === 'mcq' ? 'Môn/chương này chưa có câu trắc nghiệm. Hãy chọn môn khác hoặc kiểu thẻ khác.' : 'Không có câu nào khớp bộ lọc. Hãy chọn lại.', mSel.value);
     flashRun(shuf ? shuffle(cards) : cards, { title: KTITLE[k] });
   };
 }
 
 function flashRun(cards, o = {}) {
-  let i = 0, flipped = false; const res = {}, N = cards.length;
+  let i = 0, flipped = false, N = cards.length; const res = {};
   const onKey = e => {
     if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
     const c = cards[i];
@@ -67,7 +70,14 @@ function flashRun(cards, o = {}) {
     }
     if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip(); } else if (e.key === '1') rate(false); else if (e.key === '2') rate(true);
   };
-  document.addEventListener('keydown', onKey); Page.cleanup = () => document.removeEventListener('keydown', onKey);
+  document.addEventListener('keydown', onKey);
+  const onChanged = async ev => {                       // sửa / xóa thẻ ngay trong lúc học (xem editor.js) mà không mất tiến độ phiên học
+    const { op, id } = ev.detail, k = cards.findIndex(c => c.id === id); if (k < 0) return; ev.preventDefault();
+    if (op === 'del') { cards.splice(k, 1); N = cards.length; if (!N) { location.hash = '#/luyentap'; return; } if (i >= N) i = N - 1; return draw(); }
+    const [nc] = await exercisesByIds([id]); if (nc) { cards[k] = nc; delete res[id]; } draw();
+  };
+  document.addEventListener('kt-changed', onChanged);
+  Page.cleanup = () => { document.removeEventListener('keydown', onKey); document.removeEventListener('kt-changed', onChanged); };
   const flip = () => { flipped = !flipped; $('.fc')?.classList.toggle('flipped', flipped); $('#fc-good').disabled = $('#fc-bad').disabled = !flipped; };
   const go = d => { const n = i + d; if (n < 0) return; if (n >= N) return finish(); i = n; draw(); };
   const rate = good => { if (!flipped) return; const c = cards[i]; SRS.rate(c.id, good, o.srs); res[c.id] = { ok: good }; go(1); };
@@ -81,7 +91,8 @@ function flashRun(cards, o = {}) {
       const r = res[c.id];
       app.innerHTML = top() + `<div class="mcq-card"><span class="tag">${esc(c.monTen)} · ${esc(c.chuong)}</span><span class="chip">Trắc nghiệm</span><div class="fc-q">${esc(c.de)}</div>
         <div class="opts">${c.opts.map((t, k) => `<button class="opt${r ? (k === c.a ? ' right' : k === r.pick ? ' wrong' : ' dim') : ''}" data-k="${k}"${r ? ' disabled' : ''}><b>${L4[k]}</b><span>${esc(t)}</span></button>`).join('')}</div>
-        ${r ? `<div class="mcq-fb ${r.ok ? 'ok' : 'no'}"><b>${r.ok ? '✔ Chính xác!' : `✘ Chưa đúng — đáp án đúng là ${L4[c.a]}.`}</b>${srcBox(c)}</div>` : '<p class="muted center">Chọn một đáp án (hoặc bấm phím 1–4 / A–D).</p>'}</div>
+        ${r ? `<div class="mcq-fb ${r.ok ? 'ok' : 'no'}"><b>${r.ok ? '✔ Chính xác!' : `✘ Chưa đúng — đáp án đúng là ${L4[c.a]}.`}</b>${srcBox(c, true)}</div>` : '<p class="muted center">Chọn một đáp án (hoặc bấm phím 1–4 / A–D).</p>'}
+        <div class="qtools"><button class="mini ghost" data-ui="mcq-edit" data-id="${escA(c.id)}">✏️ Sửa câu</button> <button class="mini danger" data-ui="mcq-del" data-id="${escA(c.id)}">🗑 ${c.user ? 'Xóa' : 'Ẩn'} câu</button></div></div>
         <div class="fc-actions two"><button class="ghost" id="fc-prev"${i ? '' : ' disabled'}>← Trước</button><button id="fc-next"${r ? '' : ' class="ghost"'}>${i === N - 1 ? 'Kết thúc ✓' : r ? 'Câu tiếp →' : 'Bỏ qua →'}</button></div></div>`;
       app.querySelectorAll('.opt').forEach(b => b.onclick = () => pick(+b.dataset.k));
     } else {
@@ -90,6 +101,7 @@ function flashRun(cards, o = {}) {
         <div class="face front"><span class="tag">${esc(c.monTen)} · ${esc(c.chuong)}</span><span class="chip">${LOAI(c.loai)}</span><div class="fc-q">${esc(c.de)}</div><div class="fc-flip muted">Bấm để xem gợi ý ↻</div></div>
         <div class="face back"><span class="tag">Gợi ý</span><div class="fc-a">${esc(c.da)}</div><a class="btn sm" href="#/mon/${c.mon}/${c.stt}">📖 Mở bài học</a></div></div></div>
       ${mark ? `<div class="muted center">Bạn đã đánh dấu thẻ này: ${mark.ok ? '✅ đã hiểu' : '😕 chưa hiểu'}</div>` : ''}
+      <div class="qtools"><button class="mini ghost" data-ui="card-edit" data-id="${escA(c.id)}">✏️ Sửa thẻ</button> <button class="mini danger" data-ui="card-del" data-id="${escA(c.id)}">🗑 Xóa thẻ</button></div>
       <div class="fc-actions"><button class="ghost" id="fc-prev"${i ? '' : ' disabled'}>← Trước</button>
         <button class="bad" id="fc-bad" disabled title="Phím 1">😕 Chưa hiểu<small>nhắc lại sau ${fmtDays(pv.bad)}</small></button>
         <button class="good" id="fc-good" disabled title="Phím 2">✅ Đã hiểu${o.srs ? `<small>${pv.good == null ? 'đã thuộc' : 'nhắc lại sau ' + fmtDays(pv.good)}</small>` : ''}</button>
@@ -147,17 +159,18 @@ Pages.kiemtra = async () => {
   const hist = Store.get('kt_tests_v1', []), p = prefs(); await Mcq.load();
   app.innerHTML = `<a class="back" href="#/">← Tất cả môn học</a><div class="box"><h2>📝 Làm bài kiểm tra thử</h2>
     <p class="muted"><b>Trắc nghiệm:</b> chọn đáp án, hệ thống tự chấm và phân tích điểm theo từng chương của bài giảng. <b>Tự luận:</b> bạn tự so với gợi ý rồi chọn Đúng/Sai. Câu sai tự vào lịch <a href="#/onlai">ôn tập ngắt quãng</a>.</p>
+    ${createBar()}
     <div class="form"><label>Môn học<select id="tmon">${optMons(p.tmon || INDEX[0]?.id, '<option value="all">Tổng hợp tất cả môn</option>')}</select></label>
       <label>Dạng đề<span class="seg">${[['mcq', '✅ Trắc nghiệm'], ['tl', '✍ Tự luận'], ['mix', '🔀 Hỗn hợp']].map(([v, t]) => `<label><input type="radio" name="td" value="${v}"${(p.tdang || 'mcq') === v ? ' checked' : ''}><span>${t}</span></label>`).join('')}</span></label>
       <label>Số câu<span class="seg">${[10, 20, 30].map((n, k) => `<label><input type="radio" name="tn" value="${n}"${k ? '' : ' checked'}><span>${n} câu</span></label>`).join('')}</span></label>
       <label id="ttypew">Loại câu tự luận<select id="ttype">${optLoai}</select></label>
       <label>Thời gian (phút)<input type="number" id="tmin" min="0" max="180" value="10"><small class="muted">0 = không giới hạn</small></label>
-      <p class="muted" id="tinfo"></p><button id="tgo">▶ Bắt đầu làm bài</button></div></div>
+      <label class="chk"><input type="checkbox" id="tmine"> Chỉ dùng câu do tôi tạo</label><p class="muted" id="tinfo"></p><button id="tgo">▶ Bắt đầu làm bài</button></div></div>
     ${hist.length ? `<div class="box"><h3>Lịch sử gần đây</h3><table class="tbl"><tr><th>Thời điểm</th><th>Môn</th><th>Dạng</th><th>Điểm /10</th><th>Đúng</th><th>Thời gian</th></tr>${hist.slice(0, 8).map(h =>
       `<tr><td>${new Date(h.ts).toLocaleString('vi-VN')}</td><td>${esc(h.mon)}</td><td>${{ mcq: 'Trắc nghiệm', tl: 'Tự luận', mix: 'Hỗn hợp' }[h.dang] || 'Tự luận'}</td><td><b>${Mcq.fmt(h.diem ?? h.ok / h.n * 10)}</b></td><td>${h.ok}/${h.n}</td><td>${fmtTime(h.sec)}</td></tr>`).join('')}</table></div>` : ''}`;
   const num = () => +document.querySelector('input[name=tn]:checked').value, dang = () => document.querySelector('input[name=td]:checked').value; let touched = false;
   $('#tmin').oninput = () => touched = true;
-  const pool = async () => ({ tl: dang() === 'mcq' ? [] : await exercisesOf($('#tmon').value, 'all', $('#ttype').value), mc: dang() === 'tl' ? [] : await Mcq.list($('#tmon').value) });
+  const mine = () => $('#tmine').checked, pool = async () => ({ tl: dang() === 'mcq' ? [] : (await exercisesOf($('#tmon').value, 'all', $('#ttype').value)).filter(c => !mine() || c.user), mc: dang() === 'tl' ? [] : (await Mcq.list($('#tmon').value)).filter(c => !mine() || c.user) });
   const plan = (P, n) => {            // chia số câu tự luận / trắc nghiệm theo dạng đề, thiếu bên nào thì bù bên kia
     let a = dang() === 'mix' ? Math.ceil(n / 2) : dang() === 'tl' ? n : 0, b = n - a;
     if (P.tl.length < a) { b += a - P.tl.length; a = P.tl.length; } if (P.mc.length < b) { a = Math.min(P.tl.length, a + b - P.mc.length); b = P.mc.length; }
@@ -169,7 +182,7 @@ Pages.kiemtra = async () => {
       (dang() === 'mcq' ? 'Môn này chưa có câu trắc nghiệm (bài giảng ở dạng PDF hoặc ít khái niệm). Hãy chọn môn khác hoặc dạng đề khác.' : 'Không có câu nào khớp bộ lọc.');
     if (!touched) $('#tmin').value = Math.ceil((a + b) * (dang() === 'mcq' ? 1 : 1.5));
   };
-  ['tmon', 'ttype'].forEach(k => $('#' + k).onchange = info); document.querySelectorAll('input[name=tn],input[name=td]').forEach(r => r.onchange = info); info();
+  ['tmon', 'ttype', 'tmine'].forEach(k => $('#' + k).onchange = info); document.querySelectorAll('input[name=tn],input[name=td]').forEach(r => r.onchange = info); info();
   $('#tgo').onclick = async () => {
     const P = await pool(), [a, b] = plan(P, num()), mon = $('#tmon').value; if (!(a + b)) return;
     setPref('tmon', mon); setPref('tdang', dang());

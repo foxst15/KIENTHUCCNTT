@@ -9,7 +9,7 @@ const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { cons
 const hashStr = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
 const exId = (mon, stt, de) => `${mon}~${stt}~${hashStr(de)}`;     // id ổn định, không phụ thuộc thứ tự trong file XML
 const isGeneric = da => /^(Đây là bài tập có sẵn|Câu hỏi tự luyện:)/.test(da || '');
-const LOAI = l => l === 'goc' ? 'Bài tập trong bài giảng' : 'Câu hỏi tự luyện';
+const LOAI = l => l === 'goc' ? 'Bài tập trong bài giảng' : l === 'user' ? 'Thẻ do bạn tạo' : 'Câu hỏi tự luyện';
 
 // Dọn dẹp khi rời trang tính năng (dừng đồng hồ, bỏ phím tắt...). route() trong script.js gọi Page.leave()
 const Page = { cleanup: null, leave() { try { this.cleanup && this.cleanup(); } catch { } this.cleanup = null; } };
@@ -34,8 +34,8 @@ async function exercisesOf(monId, chuong, loai) {
     if (chuong && chuong !== 'all' && b.stt != chuong) return;
     b.bt.forEach(t => {
       if (loai && loai !== 'all' && t.loai !== loai) return;
-      const id = exId(m.id, b.stt, t.de); if (seen.has(id)) return; seen.add(id);
-      out.push({ id, mon: m.id, monTen: m.ten, stt: b.stt, chuong: b.tieude, de: t.de, da: t.da, loai: t.loai });
+      const id = t.id || exId(m.id, b.stt, t.de); if (seen.has(id)) return; seen.add(id);
+      out.push({ id, mon: m.id, monTen: m.ten, stt: b.stt, chuong: b.tieude, de: t.de, da: t.da, loai: t.loai, user: !!t.user });
     });
   }));
   return out;
@@ -88,9 +88,10 @@ document.addEventListener('DOMContentLoaded', () => Nav.refresh());
 
 /* ---------- Sao lưu / khôi phục dữ liệu học (vì dữ liệu nằm trong localStorage của trình duyệt) ---------- */
 const Backup = {
-  export() {
-    const data = { app: 'KIENTHUCCNTT', ver: 1, time: new Date().toISOString() };
+  async export() {
+    const data = { app: 'KIENTHUCCNTT', ver: 2, time: new Date().toISOString() };
     Store.KEYS.forEach(k => data[k] = Store.get(k, null));
+    data[User.KEY] = User.db; data.kt_images = await Img.exportAll();       // bài giảng/câu hỏi tự tạo + ảnh
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
     a.download = `kienthuc-cntt-sao-luu-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   },
@@ -104,6 +105,8 @@ const Backup = {
         Store.set(k, m);
       } else Store.set(k, d[k]);
     });
+    if (d.kt_images) await Img.importAll(d.kt_images);
+    if (d[User.KEY]) User.merge(d[User.KEY]);
     Nav.refresh();
   }
 };

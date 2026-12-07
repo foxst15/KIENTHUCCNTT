@@ -5,9 +5,17 @@ const COLORS = [['y', 'Vàng'], ['g', 'Xanh lá'], ['b', 'Xanh dương'], ['p', 
 const HLJS = ['https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js', 'https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js'];
 const HLCSS = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css';
 
-// Thay cho đoạn dựng nội dung cũ trong script.js: tách khối code, giữ nguyên cách nhận diện mục lục
-function renderLesson(text, monId) {
-  const segs = CodeDetect.split(text, CodeDetect.langOf(monId)), hs = []; let ln = 0, html = '';
+// Khối ảnh trong bài: ảnh do người dùng gắn vào "Hình x.y", ảnh có sẵn (data/hinhanh.json) hoặc ô trống mời thêm ảnh
+function figHTML(mon, stt, lab) {
+  const at = `data-nohl data-mon="${mon}" data-stt="${stt}" data-slot="${lab}"`, mine = User.slot(mon, stt, lab), pre = Manifest.get(mon, stt, lab);
+  if (mine) return `<figure class="fig" ${at}><img data-iid="${mine}" alt="${figName(lab)}"><div class="figtools"><button class="mini ghost" data-ui="fig-replace">🔄 Đổi ảnh</button><button class="mini danger" data-ui="fig-del">🗑 Xóa ảnh</button></div></figure>`;
+  if (pre) return `<figure class="fig" ${at}><img data-src="${escA(pre)}" alt="${figName(lab)}"><div class="figtools"><button class="mini ghost" data-ui="fig-replace">🔄 Thay bằng ảnh của tôi</button></div></figure>`;
+  return `<div class="figslot" ${at} tabindex="0"><button class="mini ghost" data-ui="fig-add">🖼 Thêm ảnh cho ${figName(lab)}</button><span class="muted"> hoặc kéo-thả / dán ảnh (Ctrl+V) vào ô này</span></div>`;
+}
+
+// Thay cho đoạn dựng nội dung cũ trong script.js: tách khối code, giữ nguyên cách nhận diện mục lục; thêm ảnh
+function renderLesson(text, monId, stt) {
+  const segs = CodeDetect.split(text, CodeDetect.langOf(monId)), hs = [], seen = {}; let ln = 0, html = '';
   segs.forEach(s => {
     if (s.type === 'code') {
       html += `<div class="codebox" data-lang="${s.lang}"><div class="codebar" data-nohl><span class="lang">${LANGNAME[s.lang] || s.lang}</span><span class="sp"></span>` +
@@ -15,11 +23,28 @@ function renderLesson(text, monId) {
         `<pre><code class="language-${s.lang}">${esc(s.text)}</code></pre></div>`;
       return;
     }
-    html += s.text.split('\n').map(l => {
-      const i = ln++;
-      if (HEAD.test(l) && !l.includes('....')) { hs.push([i, l.trim()]); return `<h4 id="h${i}">${esc(l.trim())}</h4>`; }
-      return esc(l);
-    }).join('\n');
+    const lines = s.text.split('\n'), out = [];
+    for (let li = 0; li < lines.length; li++) {
+      const l = lines[li], i = ln++;
+      if (HEAD.test(l) && !l.includes('....')) { hs.push([i, l.trim()]); out.push(`<h4 id="h${i}">${esc(l.trim())}</h4>`); continue; }
+      let m;
+      if ((m = IMG_TAG.exec(l))) { out.push(`<figure class="fig" data-nohl><img data-iid="${escA(m[1])}" alt="${escA(m[2] || 'Hình minh họa')}">${m[2] ? `<figcaption>${esc(m[2])}</figcaption>` : ''}</figure>`); continue; }
+      if ((m = IMG_MD.exec(l))) { out.push(`<figure class="fig" data-nohl><img data-src="${escA(m[2])}" alt="${escA(m[1])}">${m[1] ? `<figcaption>${esc(m[1])}</figcaption>` : ''}</figure>`); continue; }
+      const lab = stt != null && figLabel(l);
+      if (lab && !seen[lab]) {
+        seen[lab] = 1; let tail = '';
+        if (lab[0] === 'b') {                    // "Bảng x.y": thân bảng (chữ đã canh cột bằng dấu cách) giữ nguyên cột, cuộn ngang thay vì xuống dòng lung tung
+          let e = li + 1, blank = 0, last = li;
+          while (e < lines.length) { const t = lines[e]; if (!t.trim()) { if (++blank > 2) break; e++; continue; } blank = 0; if (t.trim().length >= 60 && !/\S {3,}\S/.test(t) || figLabel(t) || HEAD.test(t)) break; last = e; e++; }
+          while (last > li && /^\s*-?\s*\d+\s*-?\s*$/.test(lines[last])) last--;                    // bỏ số trang cuối bảng
+          const body = lines.slice(li + 1, last + 1);
+          if (body.some(t => t.trim())) { tail = '<div class="tbltext">' + body.map(esc).join('\n') + '</div>'; ln += body.length; li = last; }
+        }
+        out.push(lab[0] === 'b' ? esc(l) + figHTML(monId, stt, lab) + (tail && '\n' + tail) : figHTML(monId, stt, lab) + esc(l)); continue;      // hình nằm trên chú thích, bảng nằm dưới chú thích
+      }
+      out.push(esc(l));
+    }
+    html += out.join('\n');
   });
   return { html, hs };
 }
@@ -179,6 +204,7 @@ Reader.init();
 function enhanceLesson(id, n, m, b) {
   Reader.key = `${id}/${b.stt}`; Reader.rateUI();
   const root = Reader.root(); if (!root) return;                 // bài hiển thị bằng PDF: không có văn bản để tô
+  Img.hydrate(root); if (typeof Pdf !== 'undefined') Pdf.enhance(root, m, b);
   root.insertAdjacentHTML('beforebegin', '<p class="muted tip">💡 Bôi đen một đoạn văn để tô sáng hoặc ghi chú; bấm vào đoạn đã tô để sửa.</p>');
   Reader.bind(root); Reader.applyHL(root); Reader.focus();
   const kw = Reader.jump; Reader.jumpTo(root); Reader.jump = kw;       // tô ngay; sau khi tô màu code xong sẽ tô lại
@@ -195,7 +221,7 @@ Pages.ghichu = async () => {
     const all = Store.get('kt_hl_v1', {}), nk = norm(kw); let total = 0, html = '';
     INDEX.forEach(m => {
       const rows = Object.keys(all).filter(k => k.split('/')[0] === m.id).sort((a, b) => a.split('/')[1] - b.split('/')[1]).map(k => {
-        const stt = +k.split('/')[1], bai = DB[m.id]?.bai[stt - 1];
+        const stt = +k.split('/')[1], bai = DB[m.id] && lessonOf(DB[m.id], stt);
         const items = all[k].filter(h => (!onlyNote || h.n) && (!nk || norm(h.t + ' ' + (h.n || '')).includes(nk)));
         total += items.length;
         return items.length ? `<div class="box"><a class="ntitle" href="#/mon/${m.id}/${stt}" data-hid="${items[0].id}"><b>${esc(bai ? bai.tieude : 'Bài ' + stt)}</b></a>` + items.map(h =>

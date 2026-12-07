@@ -10,16 +10,26 @@ const Mcq = {
   hide(id) { Store.set('kt_hide_v1', [...this.hidden(), id]); },
   qid: (mon, it) => `${mon}~${it.stt}~q${hashStr(it.q)}`,
   isQ: id => /^q/.test(String(id).split('~')[2] || ''),
-  shape(mon, monTen, it) {                      // xáo trộn đáp án mỗi lần
+  shape(mon, monTen, it, id) {                  // xáo trộn đáp án mỗi lần; áp dụng chỉnh sửa của người dùng lên câu gốc
+    id ||= this.qid(mon, it); const e = User.db.qedit[id]; if (e) it = { ...it, ...e };
     const o = shuffle(it.o.map((t, i) => ({ t, ok: i === it.a })));
-    return { kind: 'mcq', id: this.qid(mon, it), mon, monTen, stt: it.stt, chuong: it.ct || 'Chương ' + it.stt, de: it.q, opts: o.map(x => x.t), a: o.findIndex(x => x.ok), src: it.src, kw: it.kw };
+    return { kind: 'mcq', id, mon, monTen, stt: it.stt, chuong: it.ct || 'Chương ' + it.stt, de: it.q, opts: o.map(x => x.t), a: o.findIndex(x => x.ok), src: it.src, kw: it.kw, user: !!it.user, edited: !!e };
   },
   async list(mon, ch) {
-    const bank = await this.load(), hid = this.hidden(), out = [];
-    (mon && mon !== 'all' ? [mon] : Object.keys(bank)).forEach(m => {
-      const info = INDEX.find(x => x.id === m); if (!info) return;
-      (bank[m] || []).forEach(it => { if (ch && ch !== 'all' && it.stt != ch) return; if (hid.has(this.qid(m, it))) return; out.push(this.shape(m, info.ten, it)); });
-    });
+    const bank = await this.load(), hid = this.hidden(), out = [], D = User.db;
+    for (const m of (mon && mon !== 'all' ? [mon] : INDEX.map(x => x.id))) {
+      const info = INDEX.find(x => x.id === m); if (!info) continue;
+      const L = D.lessons[m], sub = (D.mcq[m] || []).length || L?.del.length ? await loadSubject(m) : null;     // chỉ nạp môn khi cần đối chiếu chương
+      (bank[m] || []).forEach(it => {
+        if (ch && ch !== 'all' && it.stt != ch) return; if (hid.has(this.qid(m, it))) return;
+        if (sub && !lessonOf(sub, it.stt)) return;                       // chương đã bị xóa -> bỏ câu hỏi của chương đó
+        out.push(this.shape(m, info.ten, it));
+      });
+      (D.mcq[m] || []).forEach(q => {
+        if (ch && ch !== 'all' && q.stt != ch) return; const b = sub && lessonOf(sub, q.stt); if (!b) return;
+        out.push(this.shape(m, info.ten, { ...q, ct: b.tieude, kw: '', user: true }, q.id));
+      });
+    }
     return out;
   },
   async byIds(ids) { const want = new Set(ids); return (await this.list('all')).filter(c => want.has(c.id)); },
@@ -39,9 +49,7 @@ const Mcq = {
       return `<div class="box mq-item ${r.ok ? 'ok' : 'no'}"><span class="tag">${esc(multi ? c.monTen + ' · ' : '')}${esc(c.chuong)}</span><p class="tq-de">${esc(c.de)}</p>
         ${r.ok ? '' : `<p class="mq-pick">✘ Bạn chọn: <b>${r.pick == null ? '(chưa trả lời)' : esc(c.opts[r.pick])}</b></p>`}
         <p class="mq-right">✔ Đáp án đúng: <b>${esc(c.opts[c.a])}</b></p>
-        <div class="src"><b>📖 Đoạn bài giảng liên quan</b><div>${esc(c.src)}</div>
-          <a class="btn sm" data-kw="${escA(c.kw)}" href="#/mon/${c.mon}/${c.stt}">Mở đúng chỗ trong bài giảng</a>
-          <button class="mini ghost" data-hide="${escA(c.id)}" title="Câu hỏi sai hoặc khó hiểu? Ẩn khỏi các bộ đề">🚩 Báo câu lỗi</button></div></div>`;
+        ${srcBox(c, true)}</div>`;
     };
     return `<div class="box mq-report"><h3>${o.title || 'Kết quả trắc nghiệm'}</h3>
       ${o.noScore ? '' : `<div class="score"><b>${this.fmt(diem)}</b>/10<span>${ok}/${N} câu · ${pct}%</span></div><p class="center"><b>${this.grade(diem)}</b></p>

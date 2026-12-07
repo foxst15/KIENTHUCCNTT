@@ -113,3 +113,41 @@ button.mini.ghost{background:#fff;color:#556;border:1px solid #bbb}
 .srv .row{margin:6px 0}.srv input{padding:5px 8px;border:1px solid #ccd;border-radius:6px}
 
 .opt:disabled{opacity:1}.opt.dim:disabled{opacity:.55}
+
+/* ===== Thêm / sửa / xóa, ảnh trong bài giảng ===== */
+.tools{margin:6px 0 10px}.itools{margin-left:6px;opacity:.9}.qtools{text-align:center;margin:8px 0 0}
+.row.tools button,.row.tools .btn{margin:0}
+h3 .btn,h3 button.sm{margin-left:6px;vertical-align:middle;font-weight:400}
+.modal-bg{position:fixed;inset:0;background:#0008;z-index:100;display:flex;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow:auto}
+.modal{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0006;padding:18px 20px;width:min(560px,100%);max-height:none}
+.modal.wide{width:min(860px,100%)}.modal h3{margin:0 0 10px}.mfoot{justify-content:flex-end;margin:14px 0 0}
+.merr{background:#fdeceb;color:#a52a20;border-radius:6px;padding:8px 12px;margin:10px 0 0;font-size:14px}
+body.noscroll{overflow:hidden}
+.form.wideform{max-width:none}.form textarea,.form input:not([type]),.form input[type=text],.form input[list]{padding:8px 10px;border:1px solid #ccd;border-radius:6px;font:inherit;font-weight:400;width:100%}
+.form select{width:100%}
+.ed-text{font:14px/1.55 ui-monospace,Consolas,Menlo,monospace;min-height:280px;resize:vertical;tab-size:4}
+.etools{margin:0;align-items:center}.etools .muted{flex:1;min-width:200px}
+#e-prev{max-height:55vh;overflow:auto;margin:0}
+.opt-edit{display:flex;align-items:center;gap:8px;margin:6px 0}.opt-edit b{width:20px}.opt-edit .q-o{flex:1}
+.opt-edit input[type=radio]{width:18px;height:18px;accent-color:#1a8f4c}
+.opt-edit .q-o{padding:8px 10px;border:1px solid #ccd;border-radius:6px;font:inherit}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1e2430;color:#fff;border-radius:20px;padding:9px 18px;z-index:200;font-size:14px;box-shadow:0 4px 14px #0005;transition:opacity .3s;max-width:90vw}.toast.out{opacity:0}
+/* ảnh */
+.txt .fig,.txt .figslot{white-space:normal;margin:10px 0}
+.fig{text-align:center;background:#fff;border:1px solid #e1e5f0;border-radius:8px;padding:8px}
+.fig img{max-width:100%;height:auto;cursor:zoom-in;display:block;margin:0 auto}
+.fig figcaption{font-size:13px;color:#556;margin-top:6px;font-style:italic}
+.fig .figtools{margin-top:6px;display:flex;gap:6px;justify-content:center;opacity:.35;transition:opacity .15s}.fig:hover .figtools{opacity:1}
+.fig.missing img{display:none}.fig.missing::before{content:"🖼 Không tải được ảnh";color:#a52a20;font-size:13px}
+.figslot{border:2px dashed #c7cfe6;border-radius:8px;padding:8px 12px;background:#fafbff;display:flex;gap:8px;align-items:center;flex-wrap:wrap;outline:0}
+.figslot:focus,.figslot.over,.fig.over{border-color:#1f3a8a;background:#eef3ff}
+.lb{align-items:center;background:#000c;cursor:zoom-out}.lb img{max-width:96vw;max-height:94vh;background:#fff;border-radius:6px}
+details[data-mon] .dbody{padding:6px 0 10px}details[data-mon]>summary{padding:6px 0}
+.chip{white-space:nowrap}
+[hidden]{display:none!important}
+
+/* bảng chữ canh cột, hình/bảng cắt từ PDF */
+.txt .tbltext{white-space:pre;overflow-x:auto;font:12.5px/1.4 "Cascadia Mono","Courier New",Consolas,ui-monospace,monospace;background:#fafbff;border:1px solid #e1e5f0;border-radius:6px;padding:8px 10px;margin:6px 0}
+.pdfbar{background:#eef3ff;border:1px solid #c9d6f5;border-radius:8px;padding:8px 12px;margin:0 0 10px;font-size:14px;line-height:1.7}
+.pdfbar code{background:#fff;border-radius:4px;padding:0 4px}
+.fig.pdffig canvas{max-width:100%;height:auto;display:block;margin:0 auto;cursor:zoom-in}
